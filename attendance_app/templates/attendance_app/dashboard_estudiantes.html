@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Estudiantes</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- HTMX -->
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <!-- Fuente -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <!-- Iconos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+  <style>
+    :root{
+      --brand-50:#f0fdfa; --brand-100:#ccfbf1; --brand-200:#99f6e4;
+      --brand-300:#5eead4; --brand-400:#2dd4bf; --brand-500:#14b8a6;
+      --brand-600:#0d9488; --brand-700:#0f766e; --brand-800:#115e59; --brand-900:#134e4a;
+    }
+    html, body{ font-family:"Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .focus-ring:focus{ outline: none; box-shadow: 0 0 0 3px rgba(20,184,166,0.15); }
+  </style>
+</head>
+<body class="min-h-screen bg-[var(--brand-50)]">
+  <div class="min-h-screen bg-gradient-to-b from-white to-[var(--brand-50)]">
+    <main class="max-w-7xl mx-auto p-6">
+
+      <!-- Botón de regreso al Dashboard -->
+      <div class="mb-6">
+        <a href="{% url 'dashboard' %}"
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--brand-100)] text-[var(--brand-800)] border border-[var(--brand-200)] font-semibold hover:bg-[var(--brand-200)] hover:text-[var(--brand-900)] shadow-sm transition">
+          <i class="fa-solid fa-arrow-left"></i>
+          Volver al Dashboard
+        </a>
+      </div>
+
+      <!-- Header -->
+      <header class="mb-8">
+        <div class="rounded-2xl overflow-hidden shadow-lg border border-[var(--brand-100)]">
+          <div class="bg-gradient-to-r from-[var(--brand-600)] via-[var(--brand-500)] to-[var(--brand-600)] p-6">
+            <h1 class="text-white text-2xl md:text-3xl font-bold flex items-center gap-3">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 shadow-inner">
+                <i class="fas fa-users"></i>
+              </span>
+              Lista de Estudiantes
+            </h1>
+            <p class="text-[var(--brand-100)] mt-1 text-sm">Filtra por nombre o código. Paginación en vivo.</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Courses grid: click carga estudiantes del curso seleccionado -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-semibold text-[var(--brand-800)]">Cursos</h3>
+          <div class="text-sm text-gray-500">Selecciona un curso para ver sus estudiantes</div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          <!-- Tarjeta "Todos" -->
+          <a
+            href="{% url 'dashboard_estudiantes' %}"
+            hx-get="{% url 'dashboard_estudiantes' %}"
+            hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+            role="button"
+            class="text-left p-3 rounded-2xl border shadow-sm bg-white hover:shadow-md transition focus-ring">
+            <div class="font-semibold text-sm text-gray-800">Todos</div>
+            <div class="text-xs text-gray-400 mt-1">Ver todos los estudiantes</div>
+          </a>
+
+          {% for c in courses %}
+            {% if selected_course and selected_course.id == c.id %}
+              <a
+                href="{% url 'dashboard_estudiantes' %}?course={{ c.id }}"
+                hx-get="{% url 'dashboard_estudiantes' %}?course={{ c.id }}"
+                hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+                role="button"
+                class="text-left p-3 rounded-2xl border-2 border-[var(--brand-600)] shadow-md bg-white transform scale-100 transition focus-ring">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white flex items-center justify-center font-semibold">
+                    {{ c.name|slice:":1"|upper }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-sm text-[var(--brand-800)] truncate">{{ c.name }}</div>
+                    <div class="text-xs text-gray-400 truncate">Curso</div>
+                  </div>
+                </div>
+              </a>
+            {% else %}
+              <a
+                href="{% url 'dashboard_estudiantes' %}?course={{ c.id }}"
+                hx-get="{% url 'dashboard_estudiantes' %}?course={{ c.id }}"
+                hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+                role="button"
+                class="text-left p-3 rounded-2xl border shadow-sm bg-white hover:shadow-md transition focus-ring">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white flex items-center justify-center font-semibold">
+                    {{ c.name|slice:":1"|upper }}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-semibold text-sm text-gray-800 truncate">{{ c.name }}</div>
+                    <div class="text-xs text-gray-400 truncate">Curso</div>
+                  </div>
+                </div>
+              </a>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Barra de herramientas / Buscador -->
+      <form
+        method="get"
+        class="bg-white rounded-2xl shadow-xl border border-[var(--brand-100)] p-6 mb-8 grid grid-cols-1 md:grid-cols-4 gap-5"
+        hx-get="{% url 'dashboard_estudiantes' %}"
+        hx-target="#results"
+        hx-swap="innerHTML"
+        hx-push-url="true"
+      >
+        <!-- Buscador -->
+        <div class="md:col-span-2">
+          <label class="block text-[var(--brand-900)] font-semibold">Buscar</label>
+          <div class="relative mt-1">
+            <span class="absolute inset-y-0 left-3 grid place-content-center pointer-events-none">
+              <i class="fa-solid fa-magnifying-glass text-[var(--brand-500)]"></i>
+            </span>
+            <input
+              type="text"
+              name="q"
+              placeholder="Nombre o código"
+              value="{{ q }}"
+              class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-[var(--brand-200)] bg-white focus:ring-2 focus:ring-[var(--brand-500)] focus:border-[var(--brand-500)] transition"
+              hx-trigger="keyup changed delay:300ms"
+              hx-include="closest form"
+            />
+          </div>
+        </div>
+
+        <!-- Tamaño de página -->
+        <div>
+          <label class="block text-[var(--brand-900)] font-semibold">Por página</label>
+          <select name="page_size"
+                  class="w-full mt-1 p-2.5 border rounded-xl border-[var(--brand-200)] focus:ring-2 focus:ring-[var(--brand-500)] focus:border-[var(--brand-500)]"
+                  hx-trigger="change"
+                  hx-include="closest form">
+            <option value="10" {% if page_size == 10 %}selected{% endif %}>10</option>
+            <option value="25" {% if page_size == 25 %}selected{% endif %}>25</option>
+            <option value="50" {% if page_size == 50 %}selected{% endif %}>50</option>
+          </select>
+        </div>
+
+        <!-- Acciones -->
+        <div class="md:col-span-4 flex items-end gap-2">
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-[var(--brand-600)] hover:bg-[var(--brand-700)] text-white font-semibold shadow-md transition">
+            <i class="fas fa-filter"></i> Filtrar
+          </button>
+          <a href="{% url 'dashboard_estudiantes' %}"
+             hx-get="{% url 'dashboard_estudiantes' %}"
+             hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+             class="px-4 py-2.5 rounded-xl bg-[var(--brand-50)] text-[var(--brand-800)] hover:bg-[var(--brand-100)] border border-[var(--brand-200)] font-medium shadow-sm transition">
+            Reset
+          </a>
+        </div>
+      </form>
+
+      <!-- Contenedor HTMX reemplazable -->
+      <div id="results">
+        {% include "attendance_app/_students_table.html" %}
+      </div>
+
+    </main>
+  </div>
+</body>
+</html>

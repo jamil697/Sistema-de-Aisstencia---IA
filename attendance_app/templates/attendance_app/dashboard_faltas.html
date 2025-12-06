@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Faltas </title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Estilos externos (directo en template como pediste) -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+<header class="bg-gradient-to-r from-indigo-600 to-purple-600 shadow-lg">
+  <div class="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between text-white">
+
+    <!-- IZQUIERDA -->
+    <div class="flex items-center gap-4">
+      
+
+      <h1 class="text-2xl font-bold tracking-wide drop-shadow">
+       Registro de Faltas
+      </h1>
+    </div>
+
+    <!-- BOTÓN -->
+    <a href="{% url 'dashboard' %}"
+       class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-white/20 backdrop-blur-sm 
+              text-white shadow hover:bg-white/30 transition-all">
+      <i class="fas fa-arrow-left"></i> Volver al dashboard
+    </a>
+
+  </div>
+</header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-6">
+
+    <!-- Resumen superior -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="bg-white card p-4 rounded-2xl shadow-sm border">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500">Faltas hoy (total)</p>
+            <h2 class="text-2xl font-bold text-red-600 mt-1">{{ total_faltas_today }}</h2>
+          </div>
+          <div class="text-gray-400">
+            <i class="fas fa-calendar-day fa-2x"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white card p-4 rounded-2xl shadow-sm border">
+  <p class="text-sm text-gray-500">Cursos con más faltas</p>
+
+  <ul class="mt-3 space-y-3">
+    {% for c in courses_most_absences %}
+      <li class="flex items-center justify-between gap-4">
+        <!-- LEFT: badge + text -->
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Circular badge with initials (graceful fallback if no name) -->
+          <div class="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 text-white flex items-center justify-center font-semibold">
+            {{ c.name|slice:":1" | upper }}
+          </div>
+
+          <!-- Text block -->
+          <div class="min-w-0">
+            <div class="truncate">
+              <span class="font-semibold text-gray-900 text-sm leading-tight">{{ c.name }}</span>
+            </div>
+            <!-- subtítulo opcional (por si quieres agregar más info) -->
+            {% if c.subtitle %}
+              <div class="text-xs text-gray-400 truncate">{{ c.subtitle }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- RIGHT: faltas chip -->
+        <div class="flex items-center gap-3">
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-red-50 text-red-700 text-sm font-medium shadow-sm">
+            {{ c.faltas_today }}
+          </span>
+        </div>
+      </li>
+    {% empty %}
+      <li class="text-sm text-gray-400">Sin datos.</li>
+    {% endfor %}
+  </ul>
+</div>
+
+
+      <div class="bg-white card p-4 rounded-2xl shadow-sm border">
+        <p class="text-sm text-gray-500">Fecha</p>
+        <div class="mt-2 flex items-center justify-between">
+          <div>
+            <div class="text-lg font-semibold">{{ hoy }}</div>
+            <div class="text-sm text-gray-400">Última actualización en tiempo real</div>
+          </div>
+          <div>
+            <a href="{% url 'dashboard_asistencias' %}" class="text-sm text-indigo-600 hover:underline">Ver asistencias</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel principal: críticos + lista reciente -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Izquierda: tarjetas de alumnos críticos -->
+      <div class="lg:col-span-2 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold">Alumnos con alerta</h3>
+          <div class="text-sm text-gray-500">Prioridad: consecutivas → baja tasa</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {% for s in critical_students %}
+            <div class="bg-white p-4 rounded-2xl border shadow-sm flex items-start gap-4">
+              <div class="w-14 h-14 rounded-lg bg-gray-100 overflow-hidden flex items-center justify-center">
+                {% if s.photo_url %}
+                  <img src="{{ s.photo_url }}" alt="{{ s.name }}" class="w-full h-full object-cover">
+                {% else %}
+                  <i class="fas fa-user fa-2x text-gray-400"></i>
+                {% endif %}
+              </div>
+
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="truncate">
+                    <div class="font-semibold">{{ s.name }}</div>
+                    <div class="text-xs text-gray-400">
+                      {% if s.worst_course %}
+                        Curso: {{ s.worst_course.name }} — {{ s.worst_course.pct }}% asistencia
+                      {% else %}
+                        Sin curso destacado
+                      {% endif %}
+                    </div>
+                  </div>
+
+                  <div class="text-right">
+                    {% if s.consecutive_absences_3 %}
+                      <div class="text-sm font-semibold text-red-600">⚠️ 3+ consecutivas</div>
+                    {% endif %}
+                    <div class="text-xs text-gray-500 mt-1">
+                      30d: {% if s.overall_pct_30d is not None %}{{ s.overall_pct_30d }}%{% else %}—{% endif %}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mt-3 flex items-center gap-2 text-sm">
+                  <a href="{% url 'student_detail' s.id %}" class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs">Ver perfil</a>
+                  <button onclick="copyAlert('{{ s.name|escapejs }}')" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs">Copiar alerta</button>
+                  <a href="{% url 'session_list' %}?student={{ s.id }}" class="px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs">Ver sesiones</a>
+                </div>
+              </div>
+            </div>
+          {% empty %}
+            <div class="col-span-2 bg-white p-6 rounded-2xl border text-gray-500">No hay ausencias críticas en este momento.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Derecha: actividad reciente (log) -->
+      <aside class="space-y-4">
+        <div class="bg-white p-4 rounded-2xl border shadow-sm">
+        <h4 class="font-semibold text-sm text-gray-800">Actividad reciente</h4>
+        <p class="text-xs text-gray-400 mt-1">Últimas anotaciones / registros</p>
+
+        <ul class="mt-3 space-y-3 max-h-64 overflow-auto">
+
+            {% for r in recent_absences %}
+            <li class="flex items-start justify-between gap-4 p-2 rounded-lg hover:bg-gray-50 transition">
+
+                <!-- LEFT -->
+                <div class="flex items-center gap-3 min-w-0">
+
+                <!-- Badge con inicial -->
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-sm font-semibold">
+                    {{ r.student.first_name|slice:":1"|upper }}
+                </div>
+
+                <div class="min-w-0">
+                    <div class="text-sm font-medium text-gray-800 truncate">
+                    {{ r.student.first_name }} {{ r.student.last_name }}
+                    </div>
+                    <div class="text-xs text-gray-400 truncate">
+                    {% if r.course %}{{ r.course.name }}{% else %}—{% endif %}
+                    </div>
+                </div>
+
+                </div>
+
+                <!-- RIGHT: fecha -->
+                <div class="text-[11px] text-gray-500 text-right whitespace-nowrap">
+                {{ r.date }}{% if r.time %} · {{ r.time|date:"H:i" }}{% endif %}
+                </div>
+
+            </li>
+            {% empty %}
+            <li class="text-sm text-gray-400 text-center py-6">
+                No hay registros recientes.
+            </li>
+            {% endfor %}
+
+        </ul>
+        </div>
+
+
+        <div class="bg-white p-4 rounded-2xl border shadow-sm text-sm text-gray-600">
+  <div class="font-semibold text-gray-700 mb-3">Acciones rápidas</div>
+
+  <div class="flex flex-col gap-2">
+
+    <!-- Actualizar vista -->
+    <a href="{% url 'dashboard_faltas' %}"
+       class="w-full inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 
+              text-white font-medium shadow hover:shadow-md transition">
+      <i class="fas fa-sync-alt"></i>
+      Actualizar vista
+    </a>
+
+    <!-- Ir a estudiantes -->
+    <a href="{% url 'dashboard_estudiantes' %}"
+       class="w-full inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-red-500 
+              text-white font-medium shadow hover:shadow-md transition">
+      <i class="fas fa-users"></i>
+      Ir a estudiantes
+    </a>
+
+    <!-- Ver sesiones -->
+    <a href="{% url 'session_list' %}"
+       class="w-full inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 
+              text-white font-medium shadow hover:shadow-md transition">
+      <i class="fas fa-calendar-alt"></i>
+      Ver sesiones
+    </a>
+
+  </div>
+</div>
+
+      </aside>
+
+    </section>
+
+  </main>
+
+  <footer class="text-center text-sm text-gray-400 py-6">
+    Sistema de Asistencia — Panel de Ausencias · {{ hoy }}
+  </footer>
+
+  <script>
+    function copyAlert(text){
+      try {
+        navigator.clipboard.writeText(text);
+        alert('Alerta copiada: ' + text);
+      } catch(e) {
+        console.warn('Clipboard failed', e);
+      }
+    }
+  </script>
+</body>
+</html>

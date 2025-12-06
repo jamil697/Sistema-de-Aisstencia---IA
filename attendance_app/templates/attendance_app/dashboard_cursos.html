@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Mis Cursos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Fondo: radial spots + linear gradient (fixed) */
+    body {
+      font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+      min-height: 100vh; margin:0; color:#0f172a;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(139,92,246,0.12), transparent 25%),
+        radial-gradient(circle at 80% 80%, rgba(236,72,153,0.10), transparent 25%),
+        linear-gradient(180deg, #f7f7fb 0%, #f0eefb 50%, #fdf7ff 100%);
+      background-attachment: fixed;
+      display:flex; flex-direction:column; -webkit-font-smoothing:antialiased;
+    }
+
+    .container-custom { max-width:1200px; margin:28px auto; padding:20px; width:calc(100% - 40px); }
+    .panel { background:#fff; border-radius:14px; padding:26px; box-shadow:0 18px 60px rgba(12,18,31,0.06); }
+
+    header.app-header{ display:flex; justify-content:space-between; align-items:center; padding:18px 28px; background: rgba(255,255,255,0.85); border-bottom:1px solid rgba(15,23,42,0.04); position:sticky; top:0; z-index:30; backdrop-filter: blur(6px); }
+
+    .grid-cards { display:grid; grid-template-columns: repeat(3,1fr); gap:20px; margin-top:18px; }
+    @media (max-width:1100px){ .grid-cards { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width:640px){ .grid-cards { grid-template-columns: 1fr; } }
+
+    .course-card{ display:block; border-radius:12px; min-height:200px; overflow:hidden; text-decoration:none; color:inherit; transition: transform .25s, box-shadow .25s; }
+    .course-card:hover{ transform:translateY(-8px); box-shadow:0 30px 60px rgba(12,18,31,0.12); }
+
+    .card-inner{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:18px; z-index:2; text-align:center; }
+    .course-circle{ width:72px; height:72px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background: rgba(255,255,255,0.16); color:#fff; font-weight:800; font-size:20px; box-shadow:0 8px 22px rgba(2,6,23,0.08); }
+
+    .course-title{ font-weight:700; font-size:1.05rem; color:rgba(255,255,255,0.98); }
+    .course-code{ color:rgba(255,255,255,0.92); margin-top:4px; }
+    .chip{ margin-top:8px; padding:6px 10px; background:rgba(255,255,255,0.12); border-radius:999px; display:inline-flex; gap:8px; align-items:center; color:rgba(255,255,255,0.95); font-weight:700; font-size:.8rem; }
+
+    /* NEW: docente-row styling */
+    .docente-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .btn-dashboard {
+      background: #7c3aed;
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      box-shadow: 0 8px 20px rgba(124,58,237,0.12);
+    }
+    .btn-dashboard:hover { transform: translateY(-2px); }
+
+    footer { text-align:center; color:#9ca3af; padding:18px 0; }
+  </style>
+</head>
+<body>
+  <main class="container-custom">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;font-size:20px;font-weight:800;color:#0f172a;">TUS CURSOS</h2>
+          <p style="margin:6px 0 0;color:#6b7280;font-size:13px;">Explora tus cursos asignados y entra a la cámara para tomar asistencia</p>
+        </div>
+
+        <!-- DOCENTE + NUEVO BOTÓN -->
+        <div class="docente-row" style="color:#6b7280;font-size:13px;">
+          <div>Docente: <strong style="color:#111827">{% if user.teacher_profile %}{{ user.teacher_profile.full_name }}{% else %}{{ user.username }}{% endif %}</strong></div>
+
+          <!-- nuevo botón 'Volver al Dashboard' -->
+          <a href="{% url 'dashboard' %}" class="btn-dashboard" title="Volver al Dashboard">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="#fff" aria-hidden><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Volver
+          </a>
+        </div>
+      </div>
+
+      {% if cursos %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-6">
+        {% for curso in cursos %}
+        <a href="{% url 'camera_course' curso.id %}" class="course-card" data-course="{{ curso.name|escape }}" role="listitem" aria-label="Abrir curso {{ curso.name }}">
+          <div class="card-inner">
+            <div class="course-circle" aria-hidden="true"></div>
+            <div class="course-title">{{ curso.name }}</div>
+            <div class="course-code">{{ curso.classroom.name }}</div>
+            <div class="chip"><i class="fas fa-user-friends" style="font-size:12px;"></i>&nbsp;{{ curso.student_set.count }} estudiantes</div>
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="text-align:center;padding:48px 0;color:#6b7280;"><i class="fas fa-info-circle" style="font-size:28px;color:#7c3aed;"></i><p>No tienes cursos asignados actualmente.</p></div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer>© {{ now|date:"Y" }} Sistema de Asistencia Docente</footer>
+
+  <script>
+    (function(){
+      const cards = Array.from(document.querySelectorAll('.course-card'));
+      const gradients = [
+        ['#6d28d9','#ec4899'],['#7c3aed','#f472b6'],['#8b5cf6','#fb7185'],['#06b6d4','#06b6d4'],
+        ['#f97316','#ef4444'],['#ec4899','#8b5cf6'],['#a78bfa','#fb7185'],['#0ea5e9','#6366f1'],
+        ['#10b981','#06b6d4'],['#f59e0b','#ef4444'],['#f472b6','#f973ad'],['#7c3aed','#06b6d4'],
+        ['#ef4444','#f97316'],['#06b6d4','#7c3aed'],['#9f7aea','#fb7185']
+      ];
+      function hashString(str){ let h = 2166136261 >>> 0; for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24); h = h >>> 0; } return h; }
+      function computeInitials(name){
+        if(!name) return '';
+        const stop = new Set(['de','del','la','las','el','los','y','e','en','por','para','con','al','a','the','of','and']);
+        const cleaned = name.replace(/[()\/,.\-—_]+/g,' ').replace(/\s+/g,' ').trim();
+        const words = cleaned.split(' ').filter(Boolean); const filtered = words.filter(w => !stop.has(w.toLowerCase()) || w.length<=2);
+        let initials = '';
+        if(filtered.length>=2) initials = (filtered[0][0]||'')+(filtered[1][0]||''); else if(filtered.length===1) initials = (filtered[0][0]||''); else initials = (words[0]?words[0].slice(0,2):'');
+        initials = initials.toUpperCase().slice(0,2); if(!initials && name) initials = name.trim().slice(0,1).toUpperCase(); return initials;
+      }
+      cards.forEach(card=>{
+        const name = (card.getAttribute('data-course')||'').trim() || ('course-'+Math.random());
+        const g = gradients[hashString(name) % gradients.length];
+        card.style.background = `linear-gradient(135deg, ${g[0]} 0%, ${g[1]} 100%)`;
+        const circle = card.querySelector('.course-circle'); if(circle){ circle.textContent = computeInitials(name); circle.style.background = 'rgba(255,255,255,0.16)'; }
+        card.setAttribute('tabindex','0');
+      });
+    })();
+  </script>
+</body>
+</html>

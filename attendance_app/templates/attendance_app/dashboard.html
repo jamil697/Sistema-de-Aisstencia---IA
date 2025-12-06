@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <link rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+  <meta charset="utf-8">
+  <title>Dashboard - Asistencia</title>
+  {% load static %}
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { light: '#60a5fa', DEFAULT: '#2563eb', dark: '#1e3a8a' }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+
+<body class="bg-gray-50 text-gray-800 font-sans">
+
+  <!-- HEADER -->
+  <header class="fixed top-0 left-0 right-0 bg-white shadow-sm border-b border-gray-200 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-xl p-3 text-2xl shadow-md">📋</div>
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-wide text-gray-650 font-[Poppins] drop-shadow-sm">
+          Bienvenido, {{ user.teacher_profile.full_name }}
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <a href="{% url 'select_course' %}" class="bg-brand hover:bg-brand-dark text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition">
+          Iniciar reconocimiento
+        </a>
+        <a href="{% url 'session_list' %}" class="bg-purple-600 hover:bg-purple-700 text-white font-semibold px-4 py-2 rounded-lg shadow-sm transition flex items-center gap-2">
+          <i class="fas fa-calendar-check"></i> Ver Sesiones
+        </a>
+      </div>
+
+      <div class="flex items-center">
+        <form action="{% url 'logout' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="text-gray-500 hover:text-gray-700 font-medium transition flex items-center gap-1">
+            <i class="fas fa-sign-out-alt"></i> Cerrar sesión
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-6 pt-28 pb-16 space-y-12">
+
+    <!-- BIENVENIDA -->
+    <section class="text-center mb-4">
+  <h2 class="text-xl font-semibold text-gray-800 flex justify-center items-center gap-2">
+    👋 Bienvenido, 
+    <span class="text-[var(--brand-600)]">{{ teacher.user.get_full_name }}</span>
+  </h2>
+
+  <p class="text-gray-500 mt-1 text-sm">
+    Gestiona tus cursos y asistencias desde un solo lugar.
+  </p>
+</section>
+
+
+
+    <!-- TARJETAS RESUMEN -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <a href="{% url 'dashboard_cursos' %}" class="group bg-white border rounded-2xl shadow-sm p-6 text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:bg-blue-50 cursor-pointer">
+        <div class="flex flex-col items-center">
+          <div class="bg-blue-100 p-3 rounded-full mb-3 group-hover:bg-blue-200 transition">
+            <i class="fas fa-book text-blue-600 text-xl"></i>
+          </div>
+          <p class="text-sm text-gray-500 group-hover:text-blue-700">Cursos asignados</p>
+          <h3 class="text-3xl font-bold text-blue-600 mt-2">{{ total_cursos }}</h3>
+        </div>
+      </a>
+
+      <a href="{% url 'dashboard_estudiantes' %}" class="group bg-white border rounded-2xl shadow-sm p-6 text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:bg-emerald-50 cursor-pointer">
+        <div class="flex flex-col items-center">
+          <div class="bg-emerald-100 p-3 rounded-full mb-3 group-hover:bg-emerald-200 transition">
+            <i class="fas fa-user-graduate text-emerald-600 text-xl"></i>
+          </div>
+          <p class="text-sm text-gray-500 group-hover:text-emerald-700">Total de estudiantes</p>
+          <h3 class="text-3xl font-bold text-emerald-600 mt-2">{{ total_estudiantes }}</h3>
+        </div>
+      </a>
+
+      <a href="{% url 'dashboard_asistencias' %}" class="group bg-white border rounded-2xl shadow-sm p-6 text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:bg-indigo-50 cursor-pointer">
+        <div class="flex flex-col items-center">
+          <div class="bg-indigo-100 p-3 rounded-full mb-3 group-hover:bg-indigo-200 transition">
+            <i class="fas fa-calendar-check text-indigo-600 text-xl"></i>
+          </div>
+          <p class="text-sm text-gray-500 group-hover:text-indigo-700">Asistencias de hoy</p>
+          <h3 class="text-3xl font-bold text-indigo-600 mt-2">{{ asistencias_hoy }}</h3>
+        </div>
+      </a>
+
+      <a href="{% url 'dashboard_faltas' %}" class="group bg-white border rounded-2xl shadow-sm p-6 text-center transition-all duration-300 hover:shadow-lg hover:-translate-y-1 hover:bg-red-50 cursor-pointer">
+        <div class="flex flex-col items-center">
+          <div class="bg-red-100 p-3 rounded-full mb-3 group-hover:bg-red-200 transition">
+            <i class="fas fa-user-times text-red-500 text-xl"></i>
+          </div>
+          <p class="text-sm text-gray-500 group-hover:text-red-700">Faltas de hoy</p>
+          <h3 class="text-3xl font-bold text-red-500 mt-2">{{ faltas_hoy }}</h3>
+        </div>
+      </a>
+    </section>
+
+
+    <!-- NUEVA SECCIÓN: Tendencias por curso (mitad/mitad) -->
+    <section class="bg-white border rounded-2xl shadow-sm p-6">
+      <h3 class="text-lg font-semibold text-gray-800 mb-4">Tendencias por curso (últimos 7 días)</h3>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div><canvas id="chartCourses" height="220"></canvas></div>
+
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="text-sm text-gray-600">Heatmap: asistencia por día</div>
+            <div>
+              <label class="text-sm text-gray-500 mr-2">Curso:</label>
+              <select id="courseSelect" class="border rounded px-2 py-1">
+                {% for c in cursos|default:"[]" %}
+                  <option value="{{ c.id }}" {% if c.id == selected_course_id %}selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-auto">
+            <canvas id="heatmapCanvas"></canvas>
+          </div>
+
+          <div class="bg-gray-50 border rounded p-3">
+            <div class="text-sm text-gray-600 mb-2">Estudiantes más constantes (últimos 30 días)</div>
+            <ul class="space-y-2" id="topStudentsList">
+              {% for s in top_students|default:"[]" %}
+                <li class="flex justify-between items-center">
+                  <div class="text-sm text-gray-800">{{ s.name }}</div>
+                  <div class="text-sm text-gray-600">{{ s.days_present }} / {{ sessions_count }} <span class="text-xs text-gray-500">({{ s.percent }}%)</span></div>
+                </li>
+              {% empty %}
+                <li class="text-sm text-gray-500">No hay datos.</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÚLTIMAS ASISTENCIAS -->
+    <!-- Última sesión (tarjeta corrida) -->
+<section class="bg-white border rounded-2xl shadow-sm p-4">
+  <div class="flex items-center gap-4">
+    <!-- Tarjeta principal (azul degradado similar a session_list) -->
+    {% if last_session_info %}
+      <div class="w-full flex items-center justify-between flex-wrap">
+        <div class="flex items-center gap-4">
+          <div class="rounded-lg p-3" style="background: linear-gradient(90deg,#0ea5e9,#6366f1); color: white;">
+            <i class="fas fa-clock fa-lg"></i>
+          </div>
+          <div class="flex flex-col">
+            <div class="text-sm text-gray-500">Última sesión</div>
+            <div class="text-lg font-semibold text-gray-800">{{ last_session_info.course_name }}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6">
+          <div class="text-sm text-gray-500">Fecha</div>
+          <div class="font-medium text-gray-800">{{ last_session_info.date }}</div>
+
+          <div class="text-sm text-gray-500">Asistencias</div>
+          <div class="font-medium text-gray-800">
+            {{ last_session_info.present_count }} / {{ last_session_info.total_students }}
+          </div>
+
+          <div class="text-sm text-gray-500">Horario</div>
+          <div class="font-medium text-gray-800">{{ last_session_info.time_range }}</div>
+
+          <!-- opcional: link al detalle de la sesión -->
+          <div>
+            <a href="{% url 'session_detail' last_session_info.session_id %}"
+               class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 transition">
+              <i class="fas fa-eye"></i> Ver
+            </a>
+          </div>
+        </div>
+      </div>
+    {% else %}
+      <div class="w-full text-sm text-gray-500">No se han registrado sesiones aún.</div>
+    {% endif %}
+  </div>
+</section>
+
+    <!-- SECCIÓN DE ESTUDIANTES -->
+    <section>
+      <div id="studentsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+      <div class="mt-10 text-center">
+        <p class="text-gray-400 text-sm flex items-center justify-center gap-2">
+          <span class="animate-spin">🔄</span> Actualización automática cada 2 segundos.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-gray-200 bg-white py-6 text-center text-sm text-gray-500">
+    Sistema de Asistencia con Reconocimiento Facial — <span class="font-semibold text-gray-700">2025</span>
+  </footer>
+
+  <!-- JS: TODOS los scripts en UN bloque, variables Django -> JS con escapejs -->
+  <script>
+    // Chart Asistencias (existente)
+    (function(){
+      const ctx = document.getElementById('chartAsistencias');
+      const dias = JSON.parse('{{ dias_json|default:"[]"|escapejs }}');
+      const asistencias = JSON.parse('{{ asistencias_json|default:"[]"|escapejs }}');
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dias,
+          datasets: [{
+            label: 'Asistencias',
+            data: asistencias,
+            backgroundColor: 'rgba(37, 99, 235, 0.7)',
+            borderRadius: 6,
+          }],
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    })();
+
+    // Tendencias por curso (barras) + Heatmap - variables seguras desde Django
+    (function(){
+      const trendLabels = JSON.parse('{{ trend_labels_json|default:"[]"|escapejs }}');
+      const trendValues = JSON.parse('{{ trend_values_json|default:"[]"|escapejs }}');
+      const trendTooltips = JSON.parse('{{ trend_tooltips_json|default:"[]"|escapejs }}');
+
+      // BARRA
+      const ctxC = document.getElementById('chartCourses').getContext('2d');
+      new Chart(ctxC, {
+        type: 'bar',
+        data: {
+          labels: trendLabels,
+          datasets: [{
+            label: '% Asistencia (7 días)',
+            data: trendValues,
+            backgroundColor: trendValues.map(v => v > 75 ? 'rgba(37,99,235,0.85)' : 'rgba(99,102,241,0.85)'),
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          scales: { y: { beginAtZero:true, max:100, ticks:{ callback: v => v + '%' } } },
+          plugins: {
+            tooltip: { callbacks: { label: (ctx)=> {
+              const i = ctx.dataIndex;
+              const tt = trendTooltips[i] || {};
+              return `${tt.present || 0} / ${tt.possible || 0} — ${tt.percent || 0}%`;
+            } } },
+            legend: { display: false }
+          },
+          maintainAspectRatio: false
+        }
+      });
+
+      // HEATMAP datos
+      const heatData = JSON.parse('{{ heat_data_json|default:"[]"|escapejs }}');
+      const heatDates = JSON.parse('{{ heat_dates_json|default:"[]"|escapejs }}');
+      const heatLabels = JSON.parse('{{ heat_labels_json|default:"[]"|escapejs }}');
+      const heatTooltips = JSON.parse('{{ heat_tooltips_json|default:"[]"|escapejs }}');
+
+      // Dibujar heatmap canvas
+      (function drawHeatmap(){
+        const canvas = document.getElementById('heatmapCanvas');
+        const ctx2 = canvas.getContext('2d');
+
+        const rowHeight = 28;
+        const colWidth = 70;
+        const paddingLeft = 160;
+
+        const rows = Math.max(heatLabels.length, 1);
+        const cols = Math.max(heatDates.length, 1);
+        canvas.width = Math.max(560, paddingLeft + (colWidth * cols));
+        canvas.height = (rows * rowHeight) + 60;
+
+        ctx2.clearRect(0,0,canvas.width,canvas.height);
+
+        // header (dates)
+        ctx2.font = '12px Poppins, system-ui, -apple-system, "Segoe UI", Roboto';
+        ctx2.fillStyle = '#374151';
+        ctx2.textAlign = 'center';
+        for (let c=0; c<cols; c++){
+          const x = paddingLeft + c*colWidth + colWidth/2;
+          ctx2.fillText(heatDates[c] || '', x, 18);
+        }
+
+        // color mapping
+        function colorForPct(p){
+          p = p ?? 0;
+          if (p <= 50){
+            const t = p / 50;
+            const r = Math.round(254*(1-t) + 254*t);
+            const g = Math.round(226*(1-t) + 243*t);
+            const b = Math.round(226*(1-t) + 199*t);
+            return `rgb(${r},${g},${b})`;
+          } else {
+            const t = (p-50)/50;
+            const r = Math.round(254*(1-t) + 219*t);
+            const g = Math.round(243*(1-t) + 234*t);
+            const b = Math.round(199*(1-t) + 254*t);
+            return `rgb(${r},${g},${b})`;
+          }
+        }
+
+        ctx2.textAlign = 'left';
+        for (let r=0; r<rows; r++){
+          const y = 36 + r*rowHeight;
+          ctx2.fillStyle = '#0f172a';
+          ctx2.fillText(heatLabels[r] || '', 8, y + 16);
+
+          for (let c=0; c<cols; c++){
+            const pct = (heatData[r] && heatData[r][c] !== undefined) ? heatData[r][c] : 0;
+            const x = paddingLeft + c*colWidth;
+            ctx2.fillStyle = colorForPct(pct);
+            ctx2.fillRect(x, y, colWidth-6, rowHeight-6);
+
+            ctx2.fillStyle = pct > 50 ? '#0f172a' : '#374151';
+            ctx2.textAlign = 'center';
+            ctx2.fillText(String(pct) + '%', x + (colWidth-6)/2, y + 18);
+          }
+        }
+
+        // tooltip via canvas.title
+        canvas.addEventListener('mousemove', (ev)=>{
+          const rect = canvas.getBoundingClientRect();
+          const mx = ev.clientX - rect.left;
+          const my = ev.clientY - rect.top;
+          const col = Math.floor((mx - paddingLeft)/colWidth);
+          const row = Math.floor((my - 36)/rowHeight);
+          if (row >=0 && row < rows && col >=0 && col < cols){
+            const info = (heatTooltips[row] && heatTooltips[row][col]) || {};
+            canvas.title = `${heatLabels[row] || ''} — ${info.date || ''}: ${info.present || 0}/${info.students || 0} (${info.percent || 0}%)`;
+          } else {
+            canvas.title = '';
+          }
+        }, { passive: true });
+      })();
+
+      // course select reload to update top_students server-side
+      const courseSelect = document.getElementById('courseSelect');
+      if (courseSelect){
+        courseSelect.addEventListener('change', (e)=>{
+          const val = e.target.value;
+          const params = new URLSearchParams(window.location.search);
+          params.set('course_id', val);
+          window.location.search = params.toString();
+        });
+      }
+    })();
+  </script>
+
+  <!-- JS EXISTENTE (block.super left intact) -->
+  {{ block.super }}
+</body>
+</html>

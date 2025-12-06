@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}Sistema de Asistencia{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% load static %}
+  <link rel="stylesheet" href="https://cdn.tailwindcss.com">
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <header class="bg-blue-600 text-white py-4 px-6 font-semibold">
+    <h1>Sistema de Asistencia Facial</h1>
+  </header>
+
+  <main class="max-w-6xl mx-auto py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-gray-500 py-4 border-t">
+    © {{ now|date:"Y" }} Ciencia de Datos — Proyecto IA
+  </footer>
+</body>
+</html>

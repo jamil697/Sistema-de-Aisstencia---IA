@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalle de Sesión — UI Mejorada</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <script src="https://kit.fontawesome.com/a2e0e6a64b.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* Card + general */
+    .card-custom {
+      border-radius: 1rem;
+      box-shadow: 0 12px 40px rgba(15,23,42,0.08);
+      background: linear-gradient(180deg,#ffffff 0%, #fbfbff 100%);
+      padding: 1.5rem;
+    }
+
+    /* WIDER layout for large screens but stacks for mobile */
+    .page-container {
+      max-width: 1100px; /* bigger on laptop */
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 1.25rem;
+      padding-right: 1.25rem;
+    }
+
+    @media (min-width: 1400px) {
+      .page-container { max-width: 1400px; }
+    }
+
+    /* Table head uses same blue gradient as session_list */
+    .table-head { background: linear-gradient(90deg,#0ea5e9,#6366f1); }
+    .table-head th { color: white; }
+
+    .avatar {
+      width: 56px; height: 56px; border-radius: .6rem; object-fit: cover;
+      background: #f3f4f6; display: inline-flex; align-items: center; justify-content: center;
+      color: #9ca3af; font-size: 18px;
+    }
+
+    .status-badge {
+      min-width: 130px; display: inline-flex; justify-content: center; align-items: center;
+      gap: .6rem; padding: .5rem .85rem; border-radius: .75rem; font-weight: 700;
+      font-size: .875rem; text-transform: uppercase;
+    }
+
+    /* TOP toolbar-like info */
+    .info-toolbar {
+      background: #f8fafc; /* subtle background */
+      border: 1px solid #e6eef9;
+      border-radius: 0.75rem;
+      padding: .9rem 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .info-left { display:flex; align-items:center; gap:1rem; min-width:0; }
+    .course-name {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .course-sub { font-size: .95rem; color: #6b7280; }
+
+    .info-item {
+      display:flex; align-items:center; gap:.6rem; white-space:nowrap;
+    }
+    .info-sep { width:1px; height:28px; background:#d0e6fb; margin:0 8px; }
+
+    /* icon colors matching session_list */
+    .icon-blue { color: #0ea5e9; }  /* lighter blue */
+    .icon-indigo { color: #6366f1; } /* darker indigo */
+
+    /* Make table cells more airy */
+    table td, table th { padding: 1rem 1rem !important; }
+
+    /* responsive tweaks */
+    @media (max-width: 720px) {
+      .info-toolbar { gap: .6rem; padding:.6rem; }
+      .course-name { font-size:1.125rem; }
+      .avatar { width:44px; height:44px; }
+      table td, table th { padding: .6rem .6rem !important; }
+    }
+  </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen font-sans text-gray-800">
+  <div class="page-container px-4 py-10">
+    <div class="card-custom max-w-full mx-auto space-y-6">
+
+      <!-- Header (matching session_list style) -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b pb-4">
+        <div class="flex items-center gap-4">
+          <i class="fas fa-calendar-check icon-blue text-3xl"></i>
+          <div>
+            <h1 class="text-2xl lg:text-3xl font-semibold tracking-tight text-gray-800">Detalle de la Sesión</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <a href="{% url 'session_list' %}" class="inline-flex items-center gap-2 border shadow-sm hover:bg-gray-100 transition px-3 py-2 rounded text-gray-700">
+            <i class="fas fa-arrow-left"></i> Volver a sesiones
+          </a>
+          <a href="{% url 'export_csv_by_course' session.course.id %}" class="inline-flex items-center gap-2 bg-blue-600 text-white px-3 py-2 rounded shadow hover:bg-blue-700 transition">
+            <i class="fas fa-file-csv"></i> Exportar CSV
+          </a>
+        </div>
+      </div>
+
+      <!-- COURSE NAME (no label) + toolbar-style single line below -->
+      <div class="space-y-3">
+        <!-- Course name block -->
+        <div class="bg-white border border-gray-100 rounded-lg p-4 shadow-sm">
+          <div class="info-left">
+            <div class="rounded-md w-14 h-14 bg-gradient-to-br from-[#0ea5e9] to-[#6366f1] flex items-center justify-center text-white shadow">
+              <i class="fas fa-book-open text-lg"></i>
+            </div>
+            <div class="min-w-0">
+              <!-- Course name directly, no label -->
+              <div class="course-name" title="{{ session.course.name }}">{{ session.course.name }}</div>
+              <div class="course-sub truncate">{{ session.course.description|default:"" }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toolbar (single line: Fecha | separator | Horario) -->
+        <div class="info-toolbar">
+          <div class="flex items-center gap-6 min-w-0">
+            <!-- Fecha -->
+            <div class="info-item">
+              <i class="fas fa-calendar-day icon-indigo text-lg"></i>
+              <div>
+                <div class="text-sm text-gray-500">Fecha</div>
+                <div class="font-semibold text-gray-800">{{ session.date|date:"d/m/Y" }}</div>
+              </div>
+            </div>
+
+            <!-- vertical divider -->
+            <div class="info-sep" aria-hidden="true"></div>
+
+            <!-- Horario -->
+            <div class="info-item">
+              <i class="fas fa-clock icon-blue text-lg"></i>
+              <div>
+                <div class="text-sm text-gray-500">Horario</div>
+                <div class="font-semibold text-gray-800">
+                  {{ session.start_time|time:"H:i" }} <span class="text-gray-400">—</span> {{ session.end_time|default:"-" }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- right side: session state badge -->
+          <div>
+            {% if session.is_active %}
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 font-semibold">
+                <i class="fas fa-circle"></i> Activa
+              </span>
+            {% else %}
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-50 text-gray-600 font-semibold">
+                <i class="fas fa-circle-notch"></i> Cerrada
+              </span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtitle -->
+      <div class="flex items-center justify-between">
+        <div class="text-sm text-gray-600">Lista de asistencias registradas</div>
+        <div class="text-sm text-gray-500">Total: <strong class="text-slate-700">{{ records|length }}</strong></div>
+      </div>
+
+      <!-- Table -->
+      <div class="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
+        <table class="min-w-full table-fixed border-collapse">
+          <thead class="table-head">
+            <tr>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Estudiante</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Estado</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Hora</th>
+            </tr>
+          </thead>
+
+          <tbody class="bg-white divide-y divide-gray-100">
+            {% for item in records_with_time %}
+            <tr class="hover:bg-gray-50 transition">
+              <td class="px-4 py-4 align-middle">
+                <div class="flex items-center gap-4">
+                  {% if item.record.student.photo %}
+                    <img src="{{ item.record.student.photo.url }}" alt="{{ item.record.student.first_name }}" class="avatar" />
+                  {% else %}
+                    <div class="avatar">{{ item.record.student.first_name|slice:":1" }}{{ item.record.student.last_name|slice:":1" }}</div>
+                  {% endif %}
+                  <div>
+                    <div class="text-sm font-medium text-slate-800">{{ item.record.student.first_name }} {{ item.record.student.last_name }}</div>
+                    <div class="text-xs text-gray-400">{{ item.record.student.student_id|default:"" }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="px-4 py-4 align-middle">
+                {% if item.record.status == "PRESENTE" %}
+                  <span class="status-badge bg-emerald-50 text-emerald-700">
+                    <i class="fas fa-check-circle"></i> PRESENTE
+                  </span>
+                {% else %}
+                  <span class="status-badge bg-red-50 text-red-700">
+                    <i class="fas fa-times-circle"></i> FALTO
+                  </span>
+                {% endif %}
+              </td>
+
+              <td class="px-4 py-4 align-middle text-sm text-gray-600">
+                {{ item.time }}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="3" class="text-center py-6 text-gray-500">
+                <i class="fas fa-info-circle"></i> No hay asistencias registradas.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer -->
+      <div class="flex items-center justify-between">
+        <a href="{% url 'session_list' %}" class="inline-flex items-center gap-2 bg-white border text-gray-700 px-3 py-2 rounded hover:bg-gray-100 transition">
+          <i class="fas fa-arrow-left"></i> Volver
+        </a>
+        <a href="{% url 'export_csv_by_course' session.course.id %}" class="inline-flex items-center gap-2 bg-blue-600 text-white px-3 py-2 rounded hover:bg-blue-700 shadow">
+          <i class="fas fa-file-csv"></i> Exportar CSV
+        </a>
+      </div>
+
+    </div>
+  </div>
+</body>
+</html>

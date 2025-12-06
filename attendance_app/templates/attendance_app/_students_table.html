@@ -1,0 +1,86 @@
+{# Partial: attendance_app/_students_table.html (HTMX-friendly) #}
+<div class="bg-white rounded-2xl shadow-xl border border-[var(--brand-100)] p-4">
+
+  <!-- Si hay course seleccionado, mostrar su nombre y botón para volver -->
+  {% if selected_course %}
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <div class="text-sm text-gray-500">Listado de</div>
+        <div class="text-lg font-semibold text-gray-900">{{ selected_course.name }}</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          href="{% url 'dashboard_estudiantes' %}"
+          hx-get="{% url 'dashboard_estudiantes' %}"
+          hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+          class="px-3 py-1 rounded-lg bg-[var(--brand-50)] border text-[var(--brand-800)] hover:bg-[var(--brand-100)] transition text-sm">
+          Ver todos
+        </a>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Tabla/lista de estudiantes -->
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-gray-200 text-sm">
+      <thead class="bg-gray-50">
+        <tr>
+          <th class="px-3 py-2 text-left">Nombre</th>
+          <th class="px-3 py-2 text-left">Código</th>
+          <th class="px-3 py-2 text-left">Acciones</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y">
+        {% for s in estudiantes %}
+          {# intentar resolver la URL de detalle de estudiante sin romper la plantilla #}
+          {% url 'student_detail' s.id as student_detail_url %}
+          <tr class="hover:bg-gray-50">
+            <td class="px-3 py-3">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white flex items-center justify-center text-sm font-semibold">
+                  {{ s.first_name|slice:":1"|upper }}
+                </div>
+                <div>
+                  <div class="font-medium text-gray-800">{{ s.first_name }} {{ s.last_name }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="px-3 py-3">{{ s.student_id }}</td>
+            <td class="px-3 py-3">
+              <a href="{{ student_detail_url|default:'#' }}" class="text-indigo-600 hover:underline mr-3">Ver</a>
+              <a href="#" class="text-gray-500 text-sm">Más</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td class="px-3 py-6 text-center text-gray-400" colspan="3">No hay estudiantes.</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  <div class="mt-4 flex items-center justify-between">
+    <div class="text-xs text-gray-500">
+      {% if estudiantes.paginator %}
+        Mostrando {{ estudiantes.paginator.count }} resultados
+      {% else %}
+        Mostrando {{ estudiantes|length }} resultados
+      {% endif %}
+    </div>
+    <div>
+      {% for p in page_range %}
+        {% if p == estudiantes.number %}
+          <span class="inline-flex items-center px-3 py-1 rounded-lg bg-[var(--brand-600)] text-white text-sm mx-0.5">{{ p }}</span>
+        {% else %}
+          <a
+            hx-get="{% url 'dashboard_estudiantes' %}?page={{ p }}{% if selected_course %}&course={{ selected_course.id }}{% endif %}{% if q %}&q={{ q }}{% endif %}{% if page_size %}&page_size={{ page_size }}{% endif %}"
+            hx-target="#results" hx-swap="innerHTML" hx-push-url="true"
+            class="inline-flex items-center px-3 py-1 rounded-lg border text-sm text-gray-700 mx-0.5">{{ p }}</a>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+</div>

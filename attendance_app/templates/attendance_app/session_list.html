@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sesiones de Asistencia — UI Mejorada</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <!-- Font Awesome -->
+  <script src="https://kit.fontawesome.com/a2e0e6a64b.js" crossorigin="anonymous"></script>
+
+  <style>
+    .card-custom { border-radius: 1rem; box-shadow: 0 10px 30px rgba(15,23,42,0.08); background: linear-gradient(180deg,#ffffff 0%, #fbfbff 100%); padding: 1.25rem; }
+    .table-head { background: linear-gradient(90deg,#0ea5e9,#6366f1); }
+    .table-head th { color: white; }
+    .filter-input { min-width: 180px; }
+    #courseFilter { max-width: 320px; }
+
+    /* Avatar circle style (keeps same look, text centered) */
+    .course-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: #f3f4f6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #374151;
+      font-weight: 700;
+      letter-spacing: .02em;
+      font-size: 14px;
+      text-transform: uppercase;
+      flex: 0 0 auto;
+    }
+
+    @media (max-width: 720px) {
+      .course-avatar { width: 36px; height: 36px; font-size: 13px; }
+    }
+
+    /* Optional: ensure initials contrast on gradient (force white by JS) */
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-gray-800">
+
+  <div class="container mx-auto px-4 py-12">
+    <div class="card-custom">
+
+        <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8 border-b pb-4">
+
+      <!-- Título + icono minimal -->
+      <div class="flex items-center gap-3">
+          <i class="fas fa-calendar-check text-blue-600 text-3xl"></i>
+
+          <h1 class="text-3xl font-semibold tracking-tight text-gray-800">
+              Sesiones de Asistencia
+          </h1>
+      </div>
+
+      <!-- Botón Volver -->
+      <div>
+          <a href="{% url 'dashboard' %}"
+            class="btn btn-light d-inline-flex align-items-center gap-2 border shadow-sm hover:bg-gray-100 transition">
+              <i class="fas fa-arrow-left"></i>
+              Volver al Dashboard
+          </a>
+      </div>
+  </div>
+
+      <!-- Toolbar: filters (client-side) -->
+      <div class="bg-white p-4 rounded-lg border border-gray-100 mb-6 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center gap-3">
+
+          <!-- Course filter: texto con datalist (autocompletado por cursos del docente) -->
+          <div class="d-flex align-items-center">
+            <label for="courseFilter" class="me-2 text-sm text-gray-600">Curso</label>
+            <input id="courseFilter" list="coursesList" type="text" class="form-control filter-input" placeholder="Escribe el nombre del curso..." aria-label="Filtrar por curso" />
+            <datalist id="coursesList">
+              {% for c in courses %}
+                <option value="{{ c.name|escape }}"></option>
+              {% endfor %}
+            </datalist>
+          </div>
+
+          <!-- Date range filter: unchanged -->
+          <div class="d-flex align-items-center">
+            <label for="dateFrom" class="me-2 text-sm text-gray-600">Desde</label>
+            <input id="dateFrom" type="date" class="form-control filter-input me-4" />
+
+            <label for="dateTo" class="me-2 text-sm text-gray-600">Hasta</label>
+            <input id="dateTo" type="date" class="form-control filter-input" />
+          </div>
+
+          <!-- Buttons: Limpiar + Buscar (lupa) -->
+          <div class="ms-auto flex items-center gap-2">
+            <button id="clearFilters" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+              <i class="fas fa-eraser"></i>
+              Limpiar
+            </button>
+
+            <button id="searchBtn" class="btn btn-primary d-inline-flex align-items-center gap-2">
+              <i class="fas fa-search"></i>
+              Buscar
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table id="sessionsTable" class="min-w-full table-fixed border-collapse rounded-lg overflow-hidden">
+          <thead class="table-head">
+            <tr>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Curso</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Fecha</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Inicio</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Fin</th>
+              <th class="px-4 py-3 text-left text-sm font-semibold">Estado</th>
+              <th class="px-4 py-3 text-center text-sm font-semibold">Acción</th>
+            </tr>
+          </thead>
+
+          <tbody class="bg-white divide-y divide-gray-100">
+            {% for s in sessions %}
+            <!-- store date in data attribute so JS can compare reliably -->
+            <tr class="hover:bg-gray-50 transition" data-date="{{ s.date }}">
+              <td class="px-4 py-4 align-middle">
+                <div class="flex items-center gap-3">
+                  <!-- avatar: added data-course attribute so JS can build initials -->
+                  <div class="course-avatar" data-course="{{ s.course.name|escape }}"></div>
+                  <div>
+                    <!-- Only show the course name as requested -->
+                    <div class="text-sm font-medium course-name">{{ s.course.name }}</div>
+                    <div class="text-xs text-gray-400"></div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="px-4 py-4 align-middle text-sm">{{ s.date }}</td>
+              <td class="px-4 py-4 align-middle text-sm">{{ s.start_time|time:"H:i" }}</td>
+              <td class="px-4 py-4 align-middle text-sm">{{ s.end_time|default:"-" }}</td>
+
+              <td class="px-4 py-4 align-middle text-sm">
+                {% if s.is_active %}
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-green-50 text-green-700 font-semibold">
+                    <i class="fas fa-circle"></i> Activa
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-50 text-gray-600 font-semibold">
+                    <i class="fas fa-circle-notch"></i> Cerrada
+                  </span>
+                {% endif %}
+              </td>
+
+              <td class="px-4 py-4 align-middle text-center">
+                <a href="{% url 'session_detail' s.id %}" class="inline-flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-800 transition">
+                  <i class="fas fa-eye"></i>
+                  Ver Detalle
+                </a>
+              </td>
+            </tr>
+            {% empty %}
+            <tr class="template-empty-row">
+              <td colspan="6" class="py-6 text-center text-gray-500">
+                <i class="fas fa-info-circle"></i>
+                No hay sesiones registradas.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Footer -->
+      <div class="mt-6 flex items-center justify-between">
+        <div class="text-sm text-gray-500">Mostrando <strong id="shownCount">{{ sessions|length }}</strong> sesiones</div>
+        <div class="d-flex align-items-center gap-3">
+          <!-- Page size selector (5,10,15,20) -->
+          <label for="pageSizeSelect" class="me-2 text-sm text-gray-600">Filas por página</label>
+          <select id="pageSizeSelect" class="form-select form-select-sm me-3" style="width:auto;">
+            <option value="5">5</option>
+            <option value="10" selected>10</option>
+            <option value="15">15</option>
+            <option value="20">20</option>
+          </select>
+
+          <nav aria-label="Paginación de sesiones">
+            <ul id="pagination" class="pagination mb-0">
+              <!-- JS will build pages here -->
+            </ul>
+          </nav>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- JS: client-side filtering triggered by Buscar; Limpiar resets fields + pagination -->
+  <script>
+    (function(){
+      const courseInput = document.getElementById('courseFilter');
+      const dateFrom = document.getElementById('dateFrom');
+      const dateTo = document.getElementById('dateTo');
+      const clearBtn = document.getElementById('clearFilters');
+      const searchBtn = document.getElementById('searchBtn');
+      const table = document.getElementById('sessionsTable');
+      const tbody = table.querySelector('tbody');
+
+      // All tr rows (including possible template-empty row)
+      const allRows = Array.from(tbody.querySelectorAll('tr'));
+      const dataRows = allRows.filter(r => r.dataset && r.dataset.date !== undefined);
+      const emptyTemplateRows = allRows.filter(r => !r.dataset || r.dataset.date === undefined);
+      const shownCount = document.getElementById('shownCount');
+
+      // Pagination state
+      const pageSizeSelect = document.getElementById('pageSizeSelect');
+      const paginationEl = document.getElementById('pagination');
+      let currentPage = 1;
+      let pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+
+      // Helper: parse date string (handles YYYY-MM-DD reliably)
+      function parseDate(d){
+        if(!d) return null;
+        const parts = d.split('-');
+        if(parts.length === 3 && parts[0].length === 4){
+          const y = parseInt(parts[0],10), m = parseInt(parts[1],10)-1, day = parseInt(parts[2],10);
+          return new Date(Date.UTC(y,m,day));
+        }
+        const t = Date.parse(d);
+        return isNaN(t) ? null : new Date(t);
+      }
+
+      // Check whether a row matches current filters (pure function, doesn't inspect style)
+      function rowMatchesFilters(row){
+        const courseFilter = (courseInput.value || '').trim().toLowerCase();
+        const from = parseDate(dateFrom.value);
+        const to = parseDate(dateTo.value);
+
+        const courseNameCell = row.querySelector('td .course-name');
+        const courseName = courseNameCell ? courseNameCell.textContent.trim().toLowerCase() : '';
+        const rowDateStr = row.dataset.date;
+        const rowDate = parseDate(rowDateStr);
+
+        let match = true;
+        if(courseFilter){
+          match = match && courseName.includes(courseFilter);
+        }
+        if(from){
+          if(!rowDate) match = false;
+          else match = match && (rowDate >= from);
+        }
+        if(to){
+          if(!rowDate) match = false;
+          else match = match && (rowDate <= to);
+        }
+        return match;
+      }
+
+      // Return array of rows that currently match filters (order preserved)
+      function getMatchingRows(){
+        return dataRows.filter(rowMatchesFilters);
+      }
+
+      // Render pagination controls based on current matching rows and pageSize
+      function renderPagination(){
+        const filtered = getMatchingRows();
+        const total = filtered.length;
+        pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+        // normalize currentPage
+        if(currentPage > totalPages) currentPage = totalPages;
+        if(currentPage < 1) currentPage = 1;
+
+        paginationEl.innerHTML = '';
+
+        // Prev
+        const prevLi = document.createElement('li');
+        prevLi.className = 'page-item ' + (currentPage === 1 ? 'disabled' : '');
+        prevLi.innerHTML = `<a class="page-link" href="#" tabindex="-1">Anterior</a>`;
+        prevLi.addEventListener('click', function(e){
+          e.preventDefault();
+          if(currentPage > 1){ currentPage--; renderPage(); renderPagination(); }
+        });
+        paginationEl.appendChild(prevLi);
+
+        // Page buttons window (max 7)
+        const maxButtons = 7;
+        let start = Math.max(1, currentPage - Math.floor(maxButtons/2));
+        let end = start + maxButtons - 1;
+        if(end > totalPages){
+          end = totalPages;
+          start = Math.max(1, end - maxButtons + 1);
+        }
+
+        for(let p = start; p <= end; p++){
+          const li = document.createElement('li');
+          li.className = 'page-item ' + (p === currentPage ? 'active' : '');
+          const a = document.createElement('a');
+          a.className = 'page-link';
+          a.href = '#';
+          a.textContent = p;
+          a.addEventListener('click', function(e){
+            e.preventDefault();
+            if(currentPage === p) return;
+            currentPage = p;
+            renderPage();
+            renderPagination();
+          });
+          li.appendChild(a);
+          paginationEl.appendChild(li);
+        }
+
+        // Next
+        const nextLi = document.createElement('li');
+        nextLi.className = 'page-item ' + (currentPage === totalPages ? 'disabled' : '');
+        nextLi.innerHTML = `<a class="page-link" href="#">Siguiente</a>`;
+        nextLi.addEventListener('click', function(e){
+          e.preventDefault();
+          if(currentPage < totalPages){ currentPage++; renderPage(); renderPagination(); }
+        });
+        paginationEl.appendChild(nextLi);
+      }
+
+      // Show only the rows for the current page (and hide the rest). Also handle empty-template row.
+      function renderPage(){
+        const filtered = getMatchingRows();
+        const total = filtered.length;
+        pageSize = parseInt(pageSizeSelect.value, 10) || 10;
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        if(currentPage > totalPages) currentPage = totalPages;
+        if(currentPage < 1) currentPage = 1;
+
+        // hide all data rows first
+        dataRows.forEach(r => r.style.display = 'none');
+
+        // show only slice
+        const startIndex = (currentPage - 1) * pageSize;
+        const slice = filtered.slice(startIndex, startIndex + pageSize);
+        slice.forEach(r => r.style.display = '');
+
+        // empty-template rows handling
+        if(total === 0){
+          emptyTemplateRows.forEach(r => r.style.display = '');
+        } else {
+          emptyTemplateRows.forEach(r => r.style.display = 'none');
+        }
+
+        // update shown count with total matching (not total in table)
+        if(shownCount) shownCount.textContent = total;
+      }
+
+      // Apply filters: reset to page 1 and re-render
+      function applyFilters(){
+        currentPage = 1;
+        renderPagination();
+        renderPage();
+      }
+
+      // Clear filters: reset inputs, page, and re-render
+      function clearFilters(){
+        courseInput.value = '';
+        dateFrom.value = '';
+        dateTo.value = '';
+        currentPage = 1;
+        renderPagination();
+        renderPage();
+      }
+
+      // Event bindings
+      searchBtn && searchBtn.addEventListener('click', function(e){
+        e.preventDefault();
+        applyFilters();
+      });
+
+      clearBtn && clearBtn.addEventListener('click', function(e){
+        e.preventDefault();
+        clearFilters();
+      });
+
+      [courseInput, dateFrom, dateTo].forEach(el => {
+        el && el.addEventListener('keydown', function(e){
+          if(e.key === 'Enter'){
+            e.preventDefault();
+            applyFilters();
+          }
+        });
+      });
+
+      pageSizeSelect && pageSizeSelect.addEventListener('change', function(){
+        pageSize = parseInt(this.value, 10) || 10;
+        currentPage = 1;
+        renderPagination();
+        renderPage();
+      });
+
+      // Init on load: hide empty-template if there are data rows and render
+      (function init(){
+        const initialFiltered = getMatchingRows();
+        if(initialFiltered.length > 0){
+          emptyTemplateRows.forEach(r => r.style.display = 'none');
+        }
+        if(shownCount) shownCount.textContent = initialFiltered.length;
+        renderPagination();
+        renderPage();
+        buildCourseInitials(); // build initials for each avatar
+        applyAvatarGradients(); // apply gradients (keeps deterministic mapping)
+      })();
+
+      /* ---------- COURSE INITIALS LOGIC ---------- */
+      // Build initials inside elements .course-avatar that have data-course attribute.
+      function buildCourseInitials(){
+        const avatars = Array.from(document.querySelectorAll('.course-avatar'));
+        const stopwords = new Set(['de','del','la','las','el','los','y','e','en','por','para','con','al','a','the','of','and','fundamento','fundamentos']); // include some common words to ignore if desired
+        avatars.forEach(av => {
+          const raw = (av.getAttribute('data-course') || '').trim();
+          const initials = computeInitials(raw, stopwords);
+          av.textContent = initials;
+        });
+      }
+
+      // Compute initials according to these rules (best-effort):
+      // - Remove extra punctuation
+      // - Split into words, filter out common stopwords (prepositions/articles)
+      // - If after filtering there are 2 or more words => take first letter of first two words (e.g. Inteligencia Artificial => IA)
+      // - If only 1 word => take first letter (Cálculo => C)
+      // - If filtered words is empty (e.g., all stopwords), use first two letters of original (or 1 if short)
+      // - Always uppercase and max length 2
+      function computeInitials(name, stopwords){
+        if(!name) return '';
+        // normalize whitespace and strip non-letter/digit characters (keep accented letters)
+        const cleaned = name.replace(/[()\/,\.\-—_]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if(!cleaned) return '';
+        const words = cleaned.split(' ').filter(Boolean);
+        // filter stopwords but keep words <= 2 (like 'IA') as they might be meaningful
+        const filtered = words.filter(w => !stopwords.has(w.toLowerCase()) || w.length <= 2);
+
+        let initials = '';
+        if(filtered.length >= 2){
+          initials = (filtered[0][0] || '') + (filtered[1][0] || '');
+        } else if(filtered.length === 1){
+          // for single word: return first letter
+          initials = (filtered[0][0] || '');
+        } else {
+          // no filtered words: fallback to first two letters of first word(s)
+          if(words.length >= 2){
+            initials = (words[0][0] || '') + (words[1][0] || '');
+          } else {
+            initials = (words[0].slice(0,2) || '').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9]/g, '');
+          }
+        }
+
+        initials = initials.toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑÜ]/gi, '');
+        if(initials.length === 0 && name.length > 0){
+          initials = name.trim().slice(0,1).toUpperCase();
+        }
+        // Final cap at 2 characters
+        return initials.slice(0,2);
+      }
+
+      /* ---------- AVATAR GRADIENT ASSIGNMENT (DETERMINISTIC) ---------- */
+      // This assigns a gradient to each .course-avatar based on a hash of the course name.
+      function applyAvatarGradients(){
+        const gradients = [
+          ['#0ea5e9','#6366f1'], // azul -> índigo
+          ['#f97316','#f43f5e'], // naranja -> rosa
+          ['#06b6d4','#0ea5a0'], // cyan -> teal
+          ['#7c3aed','#4c1d95'], // purple -> deep
+          ['#f59e0b','#ef4444'], // amarillo -> rojo
+          ['#10b981','#06b6d4'], // green -> cyan
+          ['#fb7185','#f472b6'], // rosa suave
+          ['#8b5cf6','#06b6d4'], // purple -> teal
+          ['#f97316','#eab308'], // orange -> yellow
+          ['#06b6d4','#3b82f6']  // cyan -> blue
+        ];
+
+        function hashString(str){
+          // FNV-1a 32-bit hash (fast and deterministic)
+          let h = 2166136261 >>> 0;
+          for(let i=0;i<str.length;i++){
+            h ^= str.charCodeAt(i);
+            h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
+            h = h >>> 0;
+          }
+          return h;
+        }
+
+        const avatars = Array.from(document.querySelectorAll('.course-avatar'));
+        avatars.forEach(av => {
+          const name = (av.getAttribute('data-course') || '').trim() || '';
+          const idx = name ? (hashString(name) % gradients.length) : 0;
+          const g = gradients[idx];
+          av.style.backgroundImage = `linear-gradient(135deg, ${g[0]}, ${g[1]})`;
+          av.style.color = '#ffffff';
+          av.style.fontWeight = '800';
+          av.style.letterSpacing = '.02em';
+          av.style.boxShadow = '0 2px 6px rgba(2,6,23,0.08)';
+        });
+      }
+
+      /* ---------- end avatars ---------- */
+
+    })();
+  </script>
+
+  <!-- Bootstrap JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+</body>
+</html>

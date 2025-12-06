@@ -1,0 +1,101 @@
+{% load static %}
+{% load widget_tweaks %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Iniciar sesión</title>
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+
+    <style>
+        /* Animación de fade-in */
+        .fade-in { animation: fadeIn .6s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+
+        /* Loader cuando se presiona INICIAR SESIÓN */
+        .loader {
+            border: 4px solid #e5e7eb;
+            border-top: 4px solid #2563eb;
+            border-radius: 50%;
+            width: 22px;
+            height: 22px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg);} }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center bg-cover bg-center relative"
+      style="background-image: url('{% static "IMG/IMAGENUDH.jpg" %}');">
+
+    <!-- Overlay con blur -->
+    <div class="absolute inset-0 bg-black/30 backdrop-blur-sm"></div>
+
+    <div class="relative w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden flex fade-in">
+
+        <!-- LADO IZQUIERDO: IMAGEN -->
+        <div
+          class="hidden md:block w-1/2 bg-cover bg-center"
+          style="background-image: url('{% static "IMG/IMAGENUDH.jpg" %}');">
+        </div>
+
+        <!-- LADO DERECHO: FORMULARIO -->
+        <div class="w-full md:w-1/2 p-10 flex flex-col justify-center bg-white/95 backdrop-blur-none">
+            <form method="post" id="loginForm">
+                {% csrf_token %}
+
+                <h2 class="text-3xl font-bold text-gray-800 text-center mb-6">SMART ASISTENCE </h2>
+
+                {% if form.errors %}
+                    <div class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm">
+                        Usuario o contraseña incorrectos
+                    </div>
+                {% endif %}
+
+                <label class="block text-gray-700 text-sm font-semibold mb-1">Usuario</label>
+                {{ form.username|add_class:"w-full border rounded-lg p-2 mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500" }}
+
+                <label class="block text-gray-700 text-sm font-semibold mb-1">Contraseña</label>
+                {{ form.password|add_class:"w-full border rounded-lg p-2 mb-2 focus:outline-none focus:ring-2 focus:ring-blue-500" }}
+
+                <div class="flex items-center justify-between mb-4">
+                    <label class="inline-flex items-center text-sm text-gray-600 cursor-pointer">
+                        <input type="checkbox" class="form-checkbox mr-2 text-blue-600" />
+                        Recordar contraseña
+                    </label>
+                    <a href="#" class="text-blue-600 text-sm hover:underline">¿Olvidaste tu contraseña?</a>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 font-semibold flex items-center justify-center gap-3" id="btnSubmit">
+                    <span id="btnText">Ingresar</span>
+                    <div id="loader" class="loader hidden"></div>
+                </button>
+
+                <div class="mt-6 text-center text-gray-500 text-sm">o</div>
+
+                <button type="button" class="w-full border py-2 rounded-lg mt-4 flex items-center justify-center gap-3 hover:bg-gray-100">
+                    <i class="fab fa-google text-red-600"></i> Iniciar sesión con Google
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Mostrar loader al enviar
+        const form = document.getElementById("loginForm");
+        const btnText = document.getElementById("btnText");
+        const loader = document.getElementById("loader");
+
+        form.addEventListener("submit", () => {
+            btnText.classList.add("hidden");
+            loader.classList.remove("hidden");
+        });
+    </script>
+
+</body>
+</html>
